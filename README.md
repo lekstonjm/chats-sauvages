@@ -1,6 +1,6 @@
 # Claude Monster 📷✳️
 
-Mini-jeu de capture en **réalité augmentée**, en **PWA** (pensé pour un calendrier de l'avent) :
+Jeu de capture en **réalité augmentée**, en **PWA** :
 
 - des **Claude sauvages** déguisés se cachent derrière les icônes Claude des écrans (claude.ai, Claude Code, l'app…) ;
 - chaque joueur crée **son propre Claude** et l'affiche en **QR code** sur son téléphone : ses amis le scannent pour en capturer une **copie**.
