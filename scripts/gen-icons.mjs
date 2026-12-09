@@ -1,36 +1,46 @@
-// Génère les icônes PWA (PNG) à partir du dessin SVG du Claude Roi.
+// Génère les icônes PWA à partir du rendu 3D du Claude Roi.
 // Usage : node scripts/gen-icons.mjs   (nécessite Playwright + Chromium)
-import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { readFile, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { MONSTERS, monsterSVG } from '../js/monsters.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // marche aussi avec un Playwright global
 const root = fileURLToPath(new URL('..', import.meta.url));
-const m = MONSTERS.find((x) => x.id === 'roi');
-const inner = monsterSVG(m);
-
-// Icône SVG (favicon) : monstre sur fond rond.
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#2a201a"/>
-<circle cx="256" cy="280" r="200" fill="#3a2519"/>
-<g transform="translate(96 40) scale(1.6)">${inner.replace(/^<svg[^>]*>/, '<svg x="0" y="0" width="200" height="260" viewBox="0 -50 200 260">')}</g>
-</svg>`;
-writeFileSync(root + 'icons/icon.svg', svg);
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const server = createServer(async (req, res) => {
+  try {
+    const path = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream' });
+    res.end(await readFile(path));
+  } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+const port = server.address().port;
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-async function render(size, file, maskable) {
-  const pad = maskable ? 0.2 : 0;
+await page.goto(`http://localhost:${port}/target.html`);
+const png = await page.evaluate(async () => {
+  const { thumbnail } = await import('./js/claude3d.js');
+  return thumbnail({ h: 'crown', x: 'kingcape', e: 'happy' }, { w: 800, h: 1000, angle: 0.3 });
+});
+
+async function render(size, file, { maskable = false } = {}) {
   await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<html><body style="margin:0;background:${maskable ? '#2a201a' : 'transparent'}">
-    <div style="width:${size}px;height:${size}px;display:grid;place-items:center">
-      <img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="width:${size * (1 - pad)}px">
-    </div></body></html>`);
-  await page.screenshot({ path: root + 'icons/' + file, omitBackground: !maskable });
+  const radius = maskable ? 0 : size * 0.22;
+  const img = size * (maskable ? 0.7 : 0.86);
+  await page.setContent(`<body style="margin:0;background:transparent">
+    <div style="width:${size}px;height:${size}px;border-radius:${radius}px;display:grid;place-items:center;
+      background:radial-gradient(circle at 50% 55%, #4a2e1f, #1b1410 70%)">
+      <img src="${png}" style="height:${img}px"></div></body>`);
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: join(root, 'icons', file), omitBackground: true });
 }
 await render(192, 'icon-192.png');
 await render(512, 'icon-512.png');
-await render(512, 'icon-maskable-512.png', true);
+await render(512, 'icon-maskable-512.png', { maskable: true });
+await render(64, 'favicon-64.png');
 await browser.close();
+server.close();
 console.log('Icônes générées.');

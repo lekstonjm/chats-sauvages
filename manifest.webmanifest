@@ -1,7 +1,7 @@
 {
   "name": "Claude Monster",
   "short_name": "Claude Monster",
-  "description": "Attrape les Claude déguisés cachés derrière les icônes Claude, en réalité augmentée.",
+  "description": "Attrape les Claude déguisés cachés derrière les icônes Claude et collectionne ceux de tes amis, en réalité augmentée.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
@@ -9,11 +9,26 @@
   "orientation": "portrait",
   "background_color": "#1b1410",
   "theme_color": "#1b1410",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

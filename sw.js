@@ -1,17 +1,23 @@
 // Service worker : met l'app en cache pour qu'elle marche hors ligne.
 // Pense à incrémenter VERSION à chaque déploiement pour forcer la mise à jour.
-const VERSION = 'claude-monster-v1';
+const VERSION = 'claude-monster-v2';
 const ASSETS = [
   './',
   'index.html',
   'target.html',
   'css/style.css',
   'js/app.js',
+  'js/claude3d.js',
   'js/detector.js',
   'js/monsters.js',
+  'js/scanner.js',
+  'js/social.js',
   'js/store.js',
+  'js/vendor/three.min.js',
+  'js/vendor/jsqr.min.js',
+  'js/vendor/qrcode.min.js',
   'manifest.webmanifest',
-  'icons/icon.svg',
+  'icons/favicon-64.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

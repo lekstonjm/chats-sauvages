@@ -1,4 +1,4 @@
-// Sauvegarde locale (localStorage) : Prompt Balls, Claudédex, calibration.
+// Sauvegarde locale (localStorage) : Prompt Balls, Claudédex, Claude du joueur, amis, calibration.
 
 const KEY = 'claude-monster:v1';
 export const MAX_BALLS = 20;
@@ -8,7 +8,9 @@ const START_BALLS = 15;
 const defaults = () => ({
   balls: START_BALLS,
   lastRegen: Date.now(),
-  caught: {},          // id -> { count, first }
+  caught: {},          // id -> { count, first }            (Claude sauvages)
+  friends: {},         // id -> { name, owner, genome, at }  (copies des Claude d'amis)
+  me: null,            // { id, name, owner, genome }        (mon Claude)
   calibration: null,   // { h, s, v }
   stats: { throws: 0, hits: 0, encounters: 0 },
 });
@@ -68,6 +70,16 @@ export function addCatch(id) {
   save();
   return isNew;
 }
+
+/** Ajoute la copie du Claude d'un ami ; renvoie false s'il était déjà dans la collection. */
+export function addFriend(f) {
+  if (state.friends[f.id]) return false;
+  state.friends[f.id] = { name: f.name, owner: f.owner, genome: f.genome, at: Date.now() };
+  save();
+  return true;
+}
+
+export function setMe(me) { state.me = me; save(); }
 
 export function stat(name) { state.stats[name] = (state.stats[name] || 0) + 1; save(); }
 

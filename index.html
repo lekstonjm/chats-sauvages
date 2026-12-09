@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Claude Monster">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -28,6 +28,7 @@
     </div>
     <div class="home-actions">
       <button id="btn-hunt" class="btn primary">📷 Partir en chasse</button>
+      <button id="btn-me" class="btn">✨ Crée ton Claude</button>
       <button id="btn-dex" class="btn">📖 Claudédex</button>
       <button id="btn-help" class="btn ghost">❓ Comment jouer</button>
       <button id="btn-install" class="btn ghost" hidden>⬇️ Installer l'app</button>
@@ -39,11 +40,9 @@
     <div id="stage">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
+      <canvas id="gl"></canvas>
       <div id="fx-layer"></div>
-      <div id="monster-wrap">
-        <div id="ring"></div>
-        <img id="monster" alt="">
-      </div>
+      <div id="monster-wrap"><div id="ring"></div></div>
       <div id="ball" class="ball" aria-label="Prompt Ball"></div>
     </div>
 
@@ -64,11 +63,48 @@
 
   <!-- Claudédex -->
   <section id="screen-dex" class="screen">
-    <header class="dex-header">
+    <header class="bar">
       <button id="btn-dex-back" class="icon-btn" aria-label="Retour">←</button>
-      <h2>Claudédex <span id="dex-progress"></span></h2>
+      <h2>Claudédex</h2>
     </header>
+    <nav class="tabs">
+      <button class="tab active" data-tab="wild">Sauvages <span id="dex-progress"></span></button>
+      <button class="tab" data-tab="friends">Amis <span id="dex-friends"></span></button>
+    </nav>
     <div id="dex-grid" class="dex-grid"></div>
+  </section>
+
+  <!-- Mon Claude -->
+  <section id="screen-me" class="screen">
+    <header class="bar">
+      <button id="btn-me-back" class="icon-btn" aria-label="Retour">←</button>
+      <h2>Mon Claude</h2>
+    </header>
+    <div class="me-scroll">
+      <div class="me-preview"><canvas id="me-canvas"></canvas><small>Fais-le tourner du doigt</small></div>
+      <div class="me-form">
+        <div class="me-fields">
+          <label>Son nom<input id="me-name" maxlength="20" placeholder="Claude Paillettes" autocomplete="off"></label>
+          <label>Ton pseudo<input id="me-owner" maxlength="16" placeholder="Camille" autocomplete="off"></label>
+        </div>
+        <div id="me-parts" class="me-parts"></div>
+        <div class="me-actions">
+          <button id="btn-me-random" class="btn ghost small">🎲 Au hasard</button>
+          <button id="btn-me-share" class="btn primary">📱 Montrer mon QR code</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QR code à faire scanner -->
+  <section id="screen-show" class="screen">
+    <button id="btn-show-back" class="icon-btn" aria-label="Fermer">✕</button>
+    <div class="show-box">
+      <canvas id="qr-canvas"></canvas>
+      <h2 id="show-name"></h2>
+      <p id="show-owner"></p>
+      <p class="show-hint">Un ami scanne ce code depuis la chasse 📷<br>pour capturer une copie de ton Claude.</p>
+    </div>
   </section>
 
   <!-- Fenêtre modale -->
@@ -84,10 +120,10 @@
   <template id="tpl-help">
     <h2>Comment jouer</h2>
     <ol class="help">
-      <li><b>Trouve une icône Claude</b> sur un écran : l'onglet claude.ai, l'app Claude, un logo… ou ouvre la <a href="target.html" target="_blank">page cible</a> sur un ordinateur.</li>
-      <li><b>Pointe ton téléphone</b> dessus et garde-le stable : un Claude déguisé surgit de l'icône !</li>
+      <li><b>Claude sauvages</b> : trouve une icône Claude sur un écran (claude.ai, Claude Code, l'app…) ou ouvre la <a href="target.html" target="_blank">page cible</a> sur un ordinateur. Pointe ton téléphone dessus et garde-le stable : un Claude déguisé surgit !</li>
+      <li><b>Claude d'amis</b> : crée ton Claude dans <b>Mon Claude</b>, puis montre ton QR code. Tes amis le scannent en mode chasse pour en capturer une copie (le tien reste à toi).</li>
       <li><b>Glisse la Prompt Ball vers le haut</b> pour la lancer sur lui. Vise quand l'anneau est petit pour un lancer « Excellent ».</li>
-      <li>Remplis ton <b>Claudédex</b> : certains déguisements sont rares, d'autres saisonniers…</li>
+      <li>Remplis ton <b>Claudédex</b> : certains déguisements sont rares, d'autres saisonniers… et collectionne les Claude de tes amis.</li>
     </ol>
     <p class="muted">La détection ne marche pas bien chez toi ? En chasse, touche <b>🎯</b> puis touche l'icône à l'écran pour calibrer la couleur. <b>👁</b> montre ce que voit le détecteur.</p>
     <p class="muted">Une Prompt Ball se recharge chaque minute (max 20).</p>
