@@ -1,6 +1,6 @@
 // Lecture de QR code dans le flux vidéo : BarcodeDetector natif si disponible
 // (Chrome Android), sinon jsQR (iOS, Firefox…).
-import jsQR from './vendor/jsqr.min.js';
+import jsQR from 'jsqr';
 
 export class QRScanner {
   constructor() {

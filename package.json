@@ -1,10 +1,22 @@
 {
-  "name": "claude-monster",
+  "name": "chats-sauvages",
   "private": true,
+  "version": "0.2.0",
   "type": "module",
+  "description": "Chats Sauvages — capture de chats génétiques en réalité augmentée (PWA), un jeu CatLab",
   "scripts": {
-    "start": "npx --yes serve -l 8080 .",
-    "icons": "node scripts/gen-icons.mjs",
-    "vendor": "bash scripts/build-vendor.sh"
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test tests/*.test.js",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
   }
 }

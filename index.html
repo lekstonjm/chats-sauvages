@@ -1,38 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <title>Claude Monster</title>
-  <meta name="description" content="Attrape les Claude déguisés qui se cachent derrière les icônes Claude, en réalité augmentée.">
-  <meta name="theme-color" content="#1b1410">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Claude Monster">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/favicon-64.png" type="image/png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1d1530" />
+  <meta name="description" content="Des chats sauvages se cachent dans les objets colorés : attrape-les en réalité augmentée, croise-les et échange-les avec tes amis." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chats Sauvages" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Chats Sauvages</title>
 </head>
 <body>
+  <!-- Toile WebGL commune : dessine tous les chats par-dessus la page -->
+  <canvas id="gl"></canvas>
 
   <!-- Accueil -->
   <section id="screen-home" class="screen active">
-    <div class="home-hero-wrap"><img id="home-hero" class="home-hero" alt=""></div>
-    <h1>Claude <span>Monster</span></h1>
-    <p class="tagline">Des Claude déguisés se cachent derrière les icônes Claude.<br>Vise un écran, attrape-les tous&nbsp;!</p>
+    <div id="home-cat" class="home-cat"></div>
+    <h1>Chats <span>Sauvages</span></h1>
+    <p class="tagline">Des chats se cachent dans les objets colorés.<br>Vise, lance ta pelote, collectionne-les tous&nbsp;!</p>
     <div class="home-stats">
-      <div><b id="home-dex-count">0/0</b><small>Claudédex</small></div>
-      <div><b id="home-balls">0</b><small>Prompt Balls</small></div>
+      <div><b id="home-cats">0</b><small>Chats</small></div>
+      <div><b id="home-disc">0</b><small>Découvertes</small></div>
+      <div><b id="home-balls">0</b><small>Pelotes</small></div>
     </div>
     <div class="home-actions">
       <button id="btn-hunt" class="btn primary">📷 Partir en chasse</button>
-      <button id="btn-me" class="btn">✨ Crée ton Claude</button>
-      <button id="btn-dex" class="btn">📖 Claudédex</button>
-      <button id="btn-help" class="btn ghost">❓ Comment jouer</button>
-      <button id="btn-install" class="btn ghost" hidden>⬇️ Installer l'app</button>
+      <button id="btn-cattery" class="btn">🏠 Ma chatterie</button>
+      <button id="btn-share" class="btn">📱 Montrer mon compagnon</button>
+      <div class="row">
+        <button id="btn-help" class="btn ghost">❓ Comment jouer</button>
+        <button id="btn-install" class="btn ghost" hidden>⬇️ Installer</button>
+      </div>
     </div>
+    <small class="credit">un jeu <b>CatLab</b> 🐾</small>
   </section>
 
   <!-- Chasse (AR) -->
@@ -40,74 +45,56 @@
     <div id="stage">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
-      <canvas id="gl"></canvas>
       <div id="fx-layer"></div>
-      <div id="monster-wrap"><div id="ring"></div></div>
-      <div id="ball" class="ball" aria-label="Prompt Ball"></div>
+      <div id="cat-anchor"></div>
+      <div id="ring"></div>
+      <div id="ball" class="ball" aria-label="Pelote"></div>
     </div>
-
     <div class="hud-top">
       <button id="btn-back" class="icon-btn" aria-label="Retour">←</button>
       <div id="status" class="status">Initialisation de la caméra…</div>
-      <button id="btn-calib" class="icon-btn" aria-label="Calibrer la couleur">🎯</button>
       <button id="btn-debug" class="icon-btn" aria-label="Vue détection">👁</button>
     </div>
     <canvas id="mask" class="mask-preview"></canvas>
-
     <div class="hud-bottom">
-      <div class="ball-count"><span class="mini-ball"></span> × <b id="hunt-balls">0</b><small id="hunt-regen"></small></div>
       <div id="hint" class="hint"></div>
-      <button id="btn-flee" class="btn small ghost" hidden>🏃 Fuir</button>
+      <div class="ball-count"><span class="mini-ball"></span> × <b id="hunt-balls">0</b><small id="hunt-regen"></small></div>
+      <button id="btn-flee" class="btn small ghost" hidden>🏃 Laisser filer</button>
     </div>
   </section>
 
-  <!-- Claudédex -->
-  <section id="screen-dex" class="screen">
+  <!-- Chatterie -->
+  <section id="screen-cattery" class="screen">
     <header class="bar">
-      <button id="btn-dex-back" class="icon-btn" aria-label="Retour">←</button>
-      <h2>Claudédex</h2>
+      <button id="btn-cattery-back" class="icon-btn" aria-label="Retour">←</button>
+      <h2>Ma chatterie</h2>
     </header>
     <nav class="tabs">
-      <button class="tab active" data-tab="wild">Sauvages <span id="dex-progress"></span></button>
-      <button class="tab" data-tab="friends">Amis <span id="dex-friends"></span></button>
+      <button class="tab active" data-tab="cats">Chats <span id="tab-cats"></span></button>
+      <button class="tab" data-tab="eggs">Œufs <span id="tab-eggs"></span></button>
+      <button class="tab" data-tab="book">Carnet <span id="tab-book"></span></button>
     </nav>
-    <div id="dex-grid" class="dex-grid"></div>
-  </section>
-
-  <!-- Mon Claude -->
-  <section id="screen-me" class="screen">
-    <header class="bar">
-      <button id="btn-me-back" class="icon-btn" aria-label="Retour">←</button>
-      <h2>Mon Claude</h2>
-    </header>
-    <div class="me-scroll">
-      <div class="me-preview"><canvas id="me-canvas"></canvas><small>Fais-le tourner du doigt</small></div>
-      <div class="me-form">
-        <div class="me-fields">
-          <label>Son nom<input id="me-name" maxlength="20" placeholder="Claude Paillettes" autocomplete="off"></label>
-          <label>Ton pseudo<input id="me-owner" maxlength="16" placeholder="Camille" autocomplete="off"></label>
-        </div>
-        <div id="me-parts" class="me-parts"></div>
-        <div class="me-actions">
-          <button id="btn-me-random" class="btn ghost small">🎲 Au hasard</button>
-          <button id="btn-me-share" class="btn primary">📱 Montrer mon QR code</button>
-        </div>
-      </div>
+    <div id="pick-banner" class="pick-banner" hidden>
+      <span id="pick-text"></span>
+      <button id="pick-cancel" class="btn small ghost">Annuler</button>
     </div>
+    <div id="cattery-scroll" class="cattery-scroll"><div id="cattery-grid" class="grid"></div></div>
   </section>
 
-  <!-- QR code à faire scanner -->
+  <!-- Compagnon en QR code -->
   <section id="screen-show" class="screen">
     <button id="btn-show-back" class="icon-btn" aria-label="Fermer">✕</button>
     <div class="show-box">
+      <div id="show-cat" class="show-cat"></div>
       <canvas id="qr-canvas"></canvas>
       <h2 id="show-name"></h2>
       <p id="show-owner"></p>
-      <p class="show-hint">Un ami scanne ce code depuis la chasse 📷<br>pour capturer une copie de ton Claude.</p>
+      <p class="show-hint">Un ami scanne ce code depuis la chasse 📷 pour attraper une copie de ton chat.</p>
+      <button id="btn-show-change" class="btn small">Changer de compagnon</button>
     </div>
   </section>
 
-  <!-- Fenêtre modale -->
+  <!-- Fenêtre modale (les chats y sont dessinés par la toile WebGL) -->
   <div id="modal" class="modal" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div id="modal-body"></div>
@@ -120,15 +107,14 @@
   <template id="tpl-help">
     <h2>Comment jouer</h2>
     <ol class="help">
-      <li><b>Claude sauvages</b> : trouve une icône Claude sur un écran (claude.ai, Claude Code, l'app…) ou ouvre la <a href="target.html" target="_blank">page cible</a> sur un ordinateur. Pointe ton téléphone dessus et garde-le stable : un Claude déguisé surgit !</li>
-      <li><b>Claude d'amis</b> : crée ton Claude dans <b>Mon Claude</b>, puis montre ton QR code. Tes amis le scannent en mode chasse pour en capturer une copie (le tien reste à toi).</li>
-      <li><b>Glisse la Prompt Ball vers le haut</b> pour la lancer sur lui. Vise quand l'anneau est petit pour un lancer « Excellent ».</li>
-      <li>Remplis ton <b>Claudédex</b> : certains déguisements sont rares, d'autres saisonniers… et collectionne les Claude de tes amis.</li>
+      <li><b>Chats sauvages</b> : ils se cachent dans les <b>objets colorés</b> — icônes d'applications sur un écran, tasse, livre, jouet… Vise un objet bien coloré et garde le téléphone stable : un chat en sort ! Sa robe dépend de la couleur de l'objet, et les couleurs inhabituelles (bleu, vert, violet…) donnent plus souvent des mutations.</li>
+      <li><b>Lance ta pelote</b> en la glissant vers le haut. Vise quand l'anneau est petit pour un « Excellent ». Chaque caractère réagit à sa façon : les câlins se laissent faire, les grognons résistent, les peureux s'enfuient…</li>
+      <li><b>Croise tes chats</b> dans ta chatterie : l'œuf éclot après 3 captures. Les mutations rares (Galaxie, Irisé, yeux Luminescents…) remplissent ton <b>carnet</b>.</li>
+      <li><b>Échange</b> : choisis un compagnon et montre son QR code. Tes amis le scannent en mode chasse pour en attraper une copie.</li>
     </ol>
-    <p class="muted">La détection ne marche pas bien chez toi ? En chasse, touche <b>🎯</b> puis touche l'icône à l'écran pour calibrer la couleur. <b>👁</b> montre ce que voit le détecteur.</p>
-    <p class="muted">Une Prompt Ball se recharge chaque minute (max 20).</p>
+    <p class="muted">Une pelote se recharge chaque minute (max 20). Nouvelle découverte : +2 pelotes.</p>
   </template>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

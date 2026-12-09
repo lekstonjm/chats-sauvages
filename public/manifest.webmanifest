@@ -1,0 +1,19 @@
+{
+  "name": "Chats Sauvages — un jeu CatLab",
+  "short_name": "Chats Sauvages",
+  "description": "Des chats sauvages se cachent dans les objets colorés : attrape-les en réalité augmentée, croise-les et échange-les.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d1530",
+  "theme_color": "#1d1530",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
