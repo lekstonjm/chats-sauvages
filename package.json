@@ -1,0 +1,9 @@
+{
+  "name": "claude-monster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve -l 8080 .",
+    "icons": "node scripts/gen-icons.mjs"
+  }
+}
