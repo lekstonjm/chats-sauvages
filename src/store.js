@@ -1,6 +1,7 @@
 // Sauvegarde locale (localStorage) : pelotes, chatterie, œufs, carnet, joueur.
 import { repairGenome } from './cats/genetics.js';
 import { newId } from './social.js';
+import { signature, pruneObjects, objectWait, pruneTimes, spawnChance } from './encounters.js';
 
 const KEY = 'chats-sauvages:v1';
 export const MAX_BALLS = 20;
@@ -17,6 +18,8 @@ const defaults = () => ({
   friendKeys: [],  // « joueur:chat » déjà capturés
   companion: null, // id du chat partagé par QR
   discovered: [],  // traits du carnet
+  objects: [],     // objets fouillés récemment : { h, h2, t }
+  wildTimes: [],   // heures des rencontres sauvages récentes
   stats: { throws: 0, hits: 0, encounters: 0, caught: 0 },
 });
 
@@ -107,3 +110,21 @@ export function discover(traits) {
 export function setCompanion(id) { state.companion = id; save(); }
 export function setPseudo(p) { state.player.pseudo = p; save(); }
 export function hasFriendCat(key) { return state.friendKeys.includes(key); }
+
+/* ---- Apparitions */
+export function objectWaitFor(color) {
+  return objectWait(pruneObjects(state.objects, Date.now()), color, Date.now());
+}
+export function rememberObject(color) {
+  const now = Date.now();
+  pruneObjects(state.objects, now).push(signature(color, now));
+  if (state.objects.length > 60) state.objects.shift();
+  save();
+}
+export function wildChance() {
+  return spawnChance(pruneTimes(state.wildTimes, Date.now()), Date.now());
+}
+export function noteWild() {
+  pruneTimes(state.wildTimes, Date.now()).push(Date.now());
+  save();
+}

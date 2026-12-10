@@ -27,9 +27,21 @@ s'échappe. Selon son caractère, il peut aussi s'enfuir ou esquiver. Les pelote
 reviennent à raison d'une par minute (20 au maximum). Chaque trait découvert
 dans le carnet rapporte 2 pelotes.
 
+**Apparition** (`src/detector.js`, `src/encounters.js`) :
+- le détecteur cherche la plus grosse zone vive (saturation ≥ 45 %,
+  luminosité ≥ 30 %) et homogène en teinte, entre 0,4 % et 30 % de l'image,
+  compacte et de préférence au centre ;
+- il faut la viser **1 s** sans bouger ; un cercle se remplit pendant ce temps ;
+- l'objet est alors **fouillé** : il ne redonne rien pendant **5 min**. Il est
+  reconnu à sa couleur (teinte ± 15° et couleur secondaire), donc deux tasses
+  du même bleu comptent comme un seul objet ;
+- un chat n'est pas toujours caché : la chance est de 100 % pour la première
+  rencontre, puis baisse de 15 points par rencontre des 10 dernières minutes,
+  jusqu'à 25 % au minimum. Sinon : « Rien ici… ».
+
+Le mode `?demo` ignore ces limites.
+
 **Couleur → gènes** (`src/wild.js`) :
-- le détecteur (`src/detector.js`) cherche la plus grosse zone vive et homogène
-  en teinte, de taille et de forme raisonnables, près du centre ;
 - le génome est tiré au hasard, avec une passe de mutations (plus forte pour les
   teintes « exotiques » : bleu, vert, violet), puis 1 ou 2 allèles de teinte,
   saturation et luminosité sont fixés à la couleur de l'objet ;

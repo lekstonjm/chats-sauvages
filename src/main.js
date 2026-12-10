@@ -9,6 +9,7 @@ import { QRScanner } from './scanner.js';
 import { wildGenome, encounterParams, rarityOf, RARITIES } from './wild.js';
 import { encodeCat, decodeCat, drawQR } from './social.js';
 import * as store from './store.js';
+import { HOLD_MS, LOST_GRACE_MS } from './encounters.js';
 
 const $ = (s) => document.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,7 +18,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 const seedOf = (id) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 100000;
-const STABLE_FRAMES = 12;   // images consécutives sur le même objet avant l'apparition
 const QR_EVERY_MS = 300;
 const params = new URLSearchParams(location.search);
 
@@ -292,7 +292,9 @@ const hunt = {
   demo: false,
   demoHue: Math.random() * 360,
   phase: 'idle',      // idle | scanning | checking | appearing | encounter | throwing | capturing
-  streak: 0,
+  holdStart: null, lostAt: 0, hold: 0, // visée : début, perte momentanée, progression 0..1
+  msgUntil: 0,        // garde un message d'état affiché jusqu'à cette heure
+  usedWait: 0,        // > 0 : l'objet visé a déjà été fouillé (ms restantes)
   lastP: null, lastHue: 0,
   det: null,
   anchor: null,       // {x, y, size} : position lissée de l'objet (ou du QR) à l'écran
@@ -432,6 +434,7 @@ function loop(now) {
 
 function handleDetection(det, now) {
   const { cw, ch } = stageSize();
+  const scanning = hunt.phase === 'scanning';
   if (det && det.found) {
     const p = videoToScreen(det.cx, det.cy);
     const m = mapping();
@@ -439,21 +442,31 @@ function handleDetection(det, now) {
     // Même objet que l'image précédente : position proche et même couleur.
     const same = hunt.lastP && Math.hypot(p.x - hunt.lastP.x, p.y - hunt.lastP.y) < 0.2 * Math.min(cw, ch) &&
       hueDist(det.color.h, hunt.lastHue) < 25;
-    hunt.streak = same ? hunt.streak + 1 : 1;
     hunt.lastP = p;
     hunt.lastHue = det.color.h;
-    if (hunt.enc?.kind !== 'friend' && (hunt.phase === 'scanning' || same)) setAnchor(p, size, 'color');
+    if (hunt.enc?.kind !== 'friend' && (scanning || same)) setAnchor(p, size, 'color');
+    // Objet déjà fouillé ? (pas en mode démo)
+    hunt.usedWait = scanning && !hunt.demo ? store.objectWaitFor(det.color) : 0;
+    if (hunt.usedWait) hunt.holdStart = null;
+    else if (!same || hunt.holdStart == null) hunt.holdStart = now;
+    hunt.lostAt = 0;
   } else {
-    hunt.streak = Math.max(0, hunt.streak - 2);
-  }
-
-  if (hunt.phase === 'scanning') {
-    if (hunt.streak >= STABLE_FRAMES && now > hunt.cooldownUntil && now - hunt.qrSeenAt > 1500) {
-      if (hunt.demo) spawnWild(det.color);
-      else checkThenSpawn(det.color);
-    } else if (!hunt.demo) {
-      setStatus(hunt.streak > 0 ? 'Quelque chose bouge là-dedans… ne bouge plus ! 🐾' : 'Vise un objet coloré ou le QR code d\'un ami 🔍');
+    hunt.usedWait = 0;
+    if (hunt.holdStart != null) {
+      if (!hunt.lostAt) hunt.lostAt = now;
+      else if (now - hunt.lostAt > LOST_GRACE_MS) hunt.holdStart = null;
     }
+  }
+  hunt.hold = hunt.holdStart == null ? 0 : Math.min(1, (now - hunt.holdStart) / HOLD_MS);
+
+  if (!scanning) return;
+  if (hunt.hold >= 1 && det?.found && now > hunt.cooldownUntil && now - hunt.qrSeenAt > 1500) {
+    if (hunt.demo) spawnWild(det.color);
+    else checkThenSpawn(det.color);
+  } else if (!hunt.demo && now > hunt.msgUntil) {
+    if (hunt.usedWait) setStatus(`Objet déjà fouillé… essaie une autre couleur (ou reviens dans ${Math.ceil(hunt.usedWait / 60000)} min)`);
+    else if (hunt.hold > 0) setStatus('Quelque chose bouge là-dedans… ne bouge plus ! 🐾');
+    else setStatus(store.wildChance() < 0.6 ? 'Les chats se font discrets… vise un objet coloré 🔍' : 'Vise un objet coloré ou le QR code d\'un ami 🔍');
   }
 }
 
@@ -467,7 +480,11 @@ async function checkThenSpawn(color) {
   hunt.lastQr = performance.now();
   if (hunt.phase !== 'checking') return;
   if (res && onQR(res)) return;
-  if (hunt.phase === 'checking') spawnWild(color);
+  if (hunt.phase !== 'checking') return;
+  // L'objet est fouillé : il ne redonnera rien avant un moment, chat ou pas.
+  store.rememberObject(color);
+  if (Math.random() < store.wildChance()) { store.noteWild(); spawnWild(color); return; }
+  nothingHere();
 }
 
 async function scanQR(now) {
@@ -511,7 +528,7 @@ function drawOverlay(det) {
   const { cw, ch } = stageSize();
   octx.clearRect(0, 0, cw, ch);
   const scanning = hunt.phase === 'scanning';
-  if (scanning && !(det && det.found && hunt.streak > 0)) {
+  if (scanning && !(det && det.found && (hunt.hold > 0 || hunt.usedWait))) {
     const s = Math.min(cw, ch) * 0.28, x = cw / 2 - s / 2, y = ch / 2 - s / 2, l = s * 0.22;
     octx.strokeStyle = 'rgba(255,255,255,.7)';
     octx.lineWidth = 3;
@@ -525,15 +542,17 @@ function drawOverlay(det) {
     const a = videoToScreen(det.x, det.y), b = videoToScreen(det.x + det.w, det.y + det.h);
     const pad = 10;
     octx.lineWidth = 3;
-    octx.strokeStyle = `hsl(${det.color.h} 90% 70%)`;
+    octx.strokeStyle = hunt.usedWait && scanning ? 'rgba(255,255,255,.45)' : `hsl(${det.color.h} 90% 70%)`;
+    octx.setLineDash(hunt.usedWait && scanning ? [8, 8] : []);
     octx.strokeRect(a.x - pad, a.y - pad, b.x - a.x + pad * 2, b.y - a.y + pad * 2);
-    if (scanning) {
+    octx.setLineDash([]);
+    if (scanning && !hunt.usedWait) {
       const c = videoToScreen(det.cx, det.cy);
       const r = Math.max(b.x - a.x, b.y - a.y) / 2 + 22;
       octx.strokeStyle = '#fff';
       octx.lineWidth = 5;
       octx.beginPath();
-      octx.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, hunt.streak / STABLE_FRAMES));
+      octx.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hunt.hold);
       octx.stroke();
     }
     if (hunt.debug) {
@@ -563,6 +582,16 @@ function drawMask() {
 }
 
 /* ---- Chat */
+
+function nothingHere() {
+  hunt.holdStart = null;
+  hunt.cooldownUntil = performance.now() + 1500;
+  setPhase('scanning');
+  setStatus('Rien ici… essaie un autre objet 🐾');
+  hunt.msgUntil = performance.now() + 2000;
+  const a = hunt.anchor;
+  if (a) floatText('Rien ici…', a.x, a.y);
+}
 
 function spawnWild(color) {
   const genome = wildGenome(color);
@@ -604,7 +633,8 @@ function endEncounter(silent = false) {
   hunt.enc = null;
   anchorEl.className = '';
   ring.style.opacity = '';
-  hunt.streak = 0;
+  hunt.holdStart = null;
+  hunt.hold = 0;
   hunt.anchorFrom = 'color';
   hunt.cooldownUntil = performance.now() + (silent ? 800 : 3000);
   hunt.demoHue = Math.random() * 360;
